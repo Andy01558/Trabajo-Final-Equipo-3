@@ -1,0 +1,113 @@
+// =====================================================
+// Integrantes:
+// [MARIN PUGA ULISES ISRAEL]
+// [ZARATE CASTILLO ANDREA ITZEL]
+// Trabajo Final: Problema 3 - Números Primos
+// Modalidad: MPI
+// =====================================================
+
+#include <iostream>
+#include <fstream>
+#include <chrono>
+#include <cmath>
+#include <mpi.h>
+
+using namespace std;
+using namespace std::chrono;
+
+bool esPrimo(int n) {
+    if (n <= 1) return false;
+    if (n == 2) return true;
+    if (n % 2 == 0) return false;
+    for (int i = 3; i <= sqrt(n); i += 2) {
+        if (n % i == 0) return false;
+    }
+    return true;
+}
+
+int main(int argc, char* argv[]) {
+    MPI_Init(&argc, &argv);
+
+    int rank, numProcesos;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &numProcesos);
+
+    char processor_name[MPI_MAX_PROCESSOR_NAME];
+    int name_len;
+    MPI_Get_processor_name(processor_name, &name_len);
+    string nombreEquipo(processor_name, name_len);
+
+    const int N = 10000000;
+    int* datos = nullptr;
+    int contadorPrimosLocal = 0;
+
+    // Calcular cuántos elementos le tocan a cada proceso
+    int elementosPorProceso = N / numProcesos;
+
+    // El Maestro lee el archivo
+    if (rank == 0) {
+        cout << "=====================================================" << endl;
+        cout << "INICIO - TRABAJO FINAL (MPI)" << endl;
+        cout << "[MARIN PUGA ULISES ISRAEL]" << endl;
+        cout << "[ZARATE CASTILLO ANDREA ITZEL]" << endl;
+        cout << "=====================================================" << endl;
+        cout << "Procesos totales: " << numProcesos << endl;
+
+        datos = new int[N];
+        ifstream archivo("C:\\MPI_Compartida\\numeros.txt");
+        if (!archivo.is_open()) {
+            cout << "Error al abrir el archivo." << endl;
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
+        for (int i = 0; i < N; i++) {
+            archivo >> datos[i];
+        }
+        archivo.close();
+        cout << "Archivo leido correctamente (" << N << " numeros)." << endl;
+    }
+
+    // Cada proceso tendrá su propio pedazo del arreglo
+    int* subArreglo = new int[elementosPorProceso];
+
+    // Iniciar cronómetro en todos los procesos
+    auto inicio = high_resolution_clock::now();
+
+    // El maestro reparte los datos por la red
+    MPI_Scatter(datos, elementosPorProceso, MPI_INT,
+        subArreglo, elementosPorProceso, MPI_INT,
+        0, MPI_COMM_WORLD);
+
+    // Cada proceso cuenta sus primos
+    for (int i = 0; i < elementosPorProceso; i++) {
+        if (esPrimo(subArreglo[i])) {
+            contadorPrimosLocal++;
+        }
+    }
+
+    // Reducción: El maestro suma los resultados de todos
+    int contadorTotalPrimos = 0;
+    MPI_Reduce(&contadorPrimosLocal, &contadorTotalPrimos, 1, MPI_INT, MPI_SUM, 0, MPI_COMM_WORLD);
+
+    auto fin = high_resolution_clock::now();
+    auto duracion = duration_cast<milliseconds>(fin - inicio).count();
+
+    // Imprimir resultados finales
+    if (rank == 0) {
+        cout << "\n--- RESULTADOS FINALES (MPI) ---" << endl;
+        cout << "Total de numeros primos encontrados: " << contadorTotalPrimos << endl;
+        cout << "Porcentaje de primos: " << (contadorTotalPrimos * 100.0 / N) << "%" << endl;
+        cout << "Tiempo de ejecucion (solo procesamiento): " << duracion << " ms" << endl;
+
+        cout << "\n=====================================================" << endl;
+        cout << "FIN - TRABAJO FINAL (MPI)" << endl;
+        cout << "[MARIN PUGA ULISES ISRAEL]" << endl;
+        cout << "[ZARATE CASTILLO ANDREA ITZEL]" << endl;
+        cout << "=====================================================" << endl;
+    }
+
+    if (rank == 0) delete[] datos;
+    delete[] subArreglo;
+
+    MPI_Finalize();
+    return 0;
+}
