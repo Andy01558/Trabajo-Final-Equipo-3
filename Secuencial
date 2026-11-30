@@ -1,0 +1,89 @@
+// =====================================================
+// Integrantes:
+// [MARIN PUGA ULISES ISRAEL]
+// [ZARATE CASTILLO ANDREA ITZEL]
+// Trabajo Final: Problema 3 - Números Primos
+// =====================================================
+
+#include <iostream>
+#include <fstream>
+#include <chrono>
+#include <cmath>
+#include <omp.h> // Quitar si es secuencial
+
+using namespace std;
+using namespace std::chrono;
+
+bool esPrimo(int n) {
+    if (n <= 1) return false;
+    if (n == 2) return true;
+    if (n % 2 == 0) return false;
+    for (int i = 3; i <= sqrt(n); i += 2) {
+        if (n % i == 0) return false;
+    }
+    return true;
+}
+
+int main() {
+    cout << "=====================================================" << endl;
+    cout << "INICIO - TRABAJO FINAL" << endl;
+    cout << "[MARIN PUGA ULISES ISRAEL]" << endl;
+    cout << "[ZARATE CASTILLO ANDREA ITZEL]" << endl;
+    cout << "=====================================================" << endl;
+
+    const int N = 10000000;
+    int* datos = new int[N];
+
+    // Leer archivo de entrada
+    ifstream archivo("C:\\MPI_Compartida\\numeros.txt");
+    if (!archivo.is_open()) {
+        cout << "Error al abrir el archivo." << endl;
+        system("pause");
+        return 1;
+    }
+
+    for (int i = 0; i < N; i++) {
+        archivo >> datos[i];
+    }
+    archivo.close();
+
+    cout << "Archivo leido correctamente (" << N << " numeros)." << endl;
+    cout << "Iniciando procesamiento..." << endl;
+
+    auto inicio = high_resolution_clock::now();
+
+    int contadorPrimos = 0;
+
+    // Abrimos un archivo para guardar los primos y no saturar la consola
+    ofstream archivoPrimos("C:\\MPI_Compartida\\primos_encontrados.txt");
+
+    // Bucle de procesamiento
+    for (int i = 0; i < N; i++) {
+        if (esPrimo(datos[i])) {
+            contadorPrimos++;
+            // Guardamos el primo en el archivo en lugar de imprimirlo
+            archivoPrimos << datos[i] << "\n";
+        }
+    }
+    archivoPrimos.close();
+
+    auto fin = high_resolution_clock::now();
+    auto duracion = duration_cast<milliseconds>(fin - inicio).count();
+
+    cout << "\n--- RESULTADOS ---" << endl;
+    cout << "Total de numeros primos encontrados: " << contadorPrimos << endl;
+    cout << "Porcentaje de primos: " << (contadorPrimos * 100.0 / N) << "%" << endl;
+    cout << "Tiempo de ejecucion (solo procesamiento): " << duracion << " ms" << endl;
+    cout << "Los numeros primos se han guardado en 'primos_encontrados.txt'" << endl;
+
+    delete[] datos;
+
+    cout << "\n=====================================================" << endl;
+    cout << "FIN - TRABAJO FINAL" << endl;
+    cout << "[MARIN PUGA ULISES ISRAEL]" << endl;
+    cout << "[ZARATE CASTILLO ANDREA ITZEL]" << endl;
+    cout << "=====================================================" << endl;
+
+    system("pause");
+    return 0;
+}
